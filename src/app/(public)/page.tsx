@@ -1,3 +1,4 @@
+import Footer from "@/components/layout/Footer";
 import NavBar from "@/components/layout/NavBar";
 
 export default function Home() {
@@ -8,6 +9,7 @@ export default function Home() {
       <main>
         {/* Portfolio sections go here */}
       </main>
+      <Footer />  
     </>
   );
 }
