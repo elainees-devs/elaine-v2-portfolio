@@ -13,7 +13,4 @@ export interface ICertification extends IAudit {
 
   displayOrder: number;
   isPublished: boolean;
-
-  createdAt: Date;
-  updatedAt: Date;
 }
