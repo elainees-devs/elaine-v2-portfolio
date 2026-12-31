@@ -16,7 +16,4 @@ export interface IExperience extends IAudit {
 
   displayOrder: number;
   isPublished: boolean;
-
-  createdAt: Date;
-  updatedAt: Date;
 }
