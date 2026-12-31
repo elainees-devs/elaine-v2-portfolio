@@ -1,5 +1,5 @@
 import mongoose, { Schema, Model } from "mongoose";
-import type { IExperience } from "@/types/experience";
+import type { IExperience } from "@/shared/types/experience";
 
 const ExperienceSchema = new Schema<IExperience>(
   {

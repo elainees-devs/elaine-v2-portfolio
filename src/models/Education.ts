@@ -1,5 +1,5 @@
 import mongoose, { Schema, Model } from "mongoose";
-import type { IEducation } from "@/types/education";
+import type { IEducation } from "@/shared/types/education";
 
 const EducationSchema = new Schema<IEducation>(
   {

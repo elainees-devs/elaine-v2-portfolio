@@ -1,7 +1,7 @@
 
 import mongoose, { Schema, type Model } from "mongoose";
 
-import type { IProject } from "@/types/project";
+import type { IProject } from "@/shared/types/project";
 import { MediaSchema } from "./shared/Media.schema";
 
 

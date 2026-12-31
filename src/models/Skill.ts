@@ -1,7 +1,7 @@
 
 import mongoose, { Schema, type Model } from "mongoose";
 
-import type { ISkill } from "@/types/skill";
+import type { ISkill } from "@/shared/types/skill";
 
 const SkillSchema = new Schema<ISkill>(
   {

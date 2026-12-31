@@ -1,6 +1,5 @@
-
 import { Schema } from "mongoose";
-import type { IMedia } from "@/types/shared/media";
+import type { IMedia } from "@/shared/types/shared/media";
 
 export const MediaSchema = new Schema<IMedia>(
   {

@@ -1,7 +1,7 @@
 
 import mongoose, { Schema, type Model } from "mongoose";
 
-import type { ISiteContent } from "@/types/site-content";
+import type { ISiteContent } from "@/shared/types/site-content";
 
 const SiteContentSchema = new Schema<ISiteContent>(
   {

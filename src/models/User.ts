@@ -1,6 +1,6 @@
 
 import mongoose, { Schema, Model } from "mongoose";
-import type { IUser } from "@/types/user";
+import type { IUser } from "@/shared/types/user";
 
 const userSchema = new Schema<IUser>(
   {

@@ -1,5 +1,5 @@
 import mongoose, { Schema, Model } from "mongoose";
-import type { ICertification } from "@/types/certification";
+import type { ICertification } from "@/shared/types/certification";
 
 const CertificationSchema = new Schema<ICertification>(
   {

@@ -1,5 +1,5 @@
 import mongoose, { Schema, Model } from "mongoose";
-import type { IMessage } from "@/types/message";
+import type { IMessage } from "@/shared/types/message";
 
 const MessageSchema = new Schema<IMessage>(
   {

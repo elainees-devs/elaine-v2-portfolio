@@ -1,7 +1,7 @@
 
 import mongoose, { Schema, type Model } from "mongoose";
 
-import type { IProfile, ISocialLink } from "@/types/profile";
+import type { IProfile, ISocialLink } from "@/shared/types/profile";
 import { MediaSchema } from "./shared/Media.schema";
 
 
