@@ -1,16 +1,12 @@
-export interface ISocialLink {
-  platform: string;
-  url: string;
-}
-
+import { IAudit } from "./shared/audit";
 import type { IMedia } from "./shared/media";
-
 export interface ISocialLink {
   platform: string;
   url: string;
 }
 
-export interface IProfile {
+
+export interface IProfile extends IAudit {
   key: string;
   fullName: string;
   title: string;
