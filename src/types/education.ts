@@ -12,7 +12,4 @@ export interface IEducation extends IAudit {
 
   displayOrder: number;
   isPublished: boolean;
-
-  createdAt: Date;
-  updatedAt: Date;
 }
