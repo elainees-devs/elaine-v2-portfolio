@@ -1,4 +1,6 @@
-export interface ISkill {
+import type { IAudit } from "./shared/audit";
+
+export interface ISkill extends IAudit {
   name: string;
   category: string;
   description?: string;
@@ -6,7 +8,4 @@ export interface ISkill {
 
   displayOrder: number;
   isPublished: boolean;
-
-  createdAt: Date;
-  updatedAt: Date;
 }
