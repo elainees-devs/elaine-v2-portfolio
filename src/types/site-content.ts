@@ -10,6 +10,4 @@ export interface ISiteContent extends IAudit {
 
   isPublished: boolean;
 
-  createdAt: Date;
-  updatedAt: Date;
 }
