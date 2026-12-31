@@ -1,4 +1,6 @@
-export interface IEducation {
+import { IAudit } from "./shared/audit";
+
+export interface IEducation extends IAudit {
   institution: string;
   qualification: string;
   fieldOfStudy: string;

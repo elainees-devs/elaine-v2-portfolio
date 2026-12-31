@@ -1,4 +1,6 @@
-export interface ICertification {
+import { IAudit } from "./shared/audit";
+
+export interface ICertification extends IAudit {
   name: string;
   issuingOrganization: string;
 

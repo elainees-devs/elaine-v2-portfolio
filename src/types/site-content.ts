@@ -1,4 +1,6 @@
-export interface ISiteContent {
+import { IAudit } from "./shared/audit";
+
+export interface ISiteContent extends IAudit {
   key: string;
   section: string;
   title: string;

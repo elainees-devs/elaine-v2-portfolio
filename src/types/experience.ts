@@ -1,4 +1,6 @@
-export interface IExperience {
+import { IAudit } from "./shared/audit";
+
+export interface IExperience extends IAudit {
   title: string;
   organization: string;
   type: string;
