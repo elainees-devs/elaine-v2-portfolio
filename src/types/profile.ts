@@ -21,7 +21,4 @@ export interface IProfile extends IAudit {
 
   socialLinks: ISocialLink[];
   isPublished: boolean;
-
-  createdAt: Date;
-  updatedAt: Date;
 }
