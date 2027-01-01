@@ -2,11 +2,11 @@
 import { IErrorOuput } from "@/shared/types/outputs";
 import type { ErrorRequestHandler } from "express";
 
-
 export const errorMiddleware: ErrorRequestHandler = (
   error,
   req,
-  res
+  res,
+  next
 ) => {
   const statusCode = error.statusCode || 500;
 
