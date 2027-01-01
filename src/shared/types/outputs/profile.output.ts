@@ -13,4 +13,6 @@ export type ProfileOutput = Pick<
   | "profileImage"
   | "resume"
   | "socialLinks"
->;
+> & {
+  id: string;
+};
