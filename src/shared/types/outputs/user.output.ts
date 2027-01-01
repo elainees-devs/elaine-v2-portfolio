@@ -7,4 +7,6 @@ export type UserOutput = Pick<
   | "email"
   | "role"
   | "isActive"
->;
+>& {
+  id: string;
+};
