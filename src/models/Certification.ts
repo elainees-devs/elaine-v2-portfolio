@@ -66,6 +66,7 @@ const CertificationSchema = new Schema<ICertification>(
   },
   {
     timestamps: true,
+    versionKey: false,
   }
 );
 

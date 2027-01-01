@@ -85,6 +85,7 @@ const ExperienceSchema = new Schema<IExperience>(
   },
   {
     timestamps: true,
+    versionKey: false,
   }
 );
 

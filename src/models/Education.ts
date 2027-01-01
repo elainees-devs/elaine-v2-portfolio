@@ -67,6 +67,7 @@ const EducationSchema = new Schema<IEducation>(
   },
   {
     timestamps: true,
+    versionKey: false,
   }
 );
 

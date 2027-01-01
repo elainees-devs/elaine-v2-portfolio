@@ -37,6 +37,7 @@ const MessageSchema = new Schema<IMessage>(
   },
   {
     timestamps: true,
+    versionKey: false,
   }
 );
 
