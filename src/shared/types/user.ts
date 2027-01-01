@@ -10,4 +10,8 @@ export interface IUser extends Omit<IAudit, "createdBy" | "updatedBy"> {
   password: string;
   role: UserRole;
   isActive: boolean;
+
+  // Password reset
+  passwordResetToken?: string | null;
+  passwordResetExpires?: Date | null;
 }
