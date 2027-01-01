@@ -8,4 +8,6 @@ export type SiteContentOutput = Pick<
   | "title"
   | "content"
   | "data"
->;
+>& {
+  id: string;
+};
