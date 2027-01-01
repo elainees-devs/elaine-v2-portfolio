@@ -53,6 +53,9 @@ const SiteContentSchema = new Schema<ISiteContent>(
   }
 );
 
+// Supports section-based lookups for published site content.
+SiteContentSchema.index({ section: 1, isPublished: 1 });
+
 const SiteContent: Model<ISiteContent> =
   mongoose.models.SiteContent ||
   mongoose.model<ISiteContent>("SiteContent", SiteContentSchema);

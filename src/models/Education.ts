@@ -1,4 +1,4 @@
-import mongoose, { Schema, Model } from "mongoose";
+import mongoose, { Schema, type Model } from "mongoose";
 import type { IEducation } from "@/shared/types/education";
 
 const EducationSchema = new Schema<IEducation>(
@@ -70,6 +70,23 @@ const EducationSchema = new Schema<IEducation>(
     versionKey: false,
   }
 );
+
+// Supports public listing queries filtered by publication status and sorted by displayOrder.
+EducationSchema.index({ isPublished: 1, displayOrder: 1 });
+
+EducationSchema.pre("validate", function () {
+  if (this.endDate && this.startDate && this.endDate < this.startDate) {
+    this.invalidate("endDate", "End date cannot be before start date.");
+  }
+
+  if (this.isCurrent && this.endDate) {
+    this.invalidate("endDate", "End date must be omitted when education is current.");
+  }
+
+  if (!this.isCurrent && !this.endDate) {
+    this.invalidate("endDate", "End date is required when education is not current.");
+  }
+});
 
 const Education: Model<IEducation> =
   mongoose.models.Education ||

@@ -51,8 +51,10 @@ const SkillSchema = new Schema<ISkill>(
   }
 );
 
+// Supports public listing queries filtered by publication status and sorted by displayOrder.
+SkillSchema.index({ isPublished: 1, displayOrder: 1 });
+
 const Skill: Model<ISkill> =
-  mongoose.models.Skill ||
-  mongoose.model<ISkill>("Skill", SkillSchema);
+  mongoose.models.Skill || mongoose.model<ISkill>("Skill", SkillSchema);
 
 export default Skill;

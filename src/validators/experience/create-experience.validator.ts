@@ -34,21 +34,23 @@ export const createExperienceSchema = z
       .max(3000, "Description cannot exceed 3000 characters"),
 
     responsibilities: z
-      .array(
-        z.string().trim().min(1, "Responsibility cannot be empty")
-      )
+      .array(z.string().trim().min(1, "Responsibility cannot be empty"))
       .min(1, "At least one responsibility is required"),
 
-    startDate: z.coerce.date(),
+    startDate: z.coerce.date({
+      error: "A valid start date is required",
+    }),
 
-    endDate: z.coerce.date().optional(),
+    endDate: z.coerce
+      .date({
+        error: "A valid end date is required",
+      })
+      .optional(),
 
     isCurrent: z.boolean(),
 
     technologies: z
-      .array(
-        z.string().trim().min(1, "Technology cannot be empty")
-      )
+      .array(z.string().trim().min(1, "Technology cannot be empty"))
       .default([]),
 
     displayOrder: z
@@ -60,25 +62,30 @@ export const createExperienceSchema = z
     isPublished: z.boolean().default(false),
   })
   .strict()
-  .refine(
-    (data) => {
-      if (data.isCurrent && data.endDate !== undefined) {
-        return false;
-      }
-
-      if (data.endDate !== undefined) {
-        return data.endDate >= data.startDate;
-      }
-
-      return true;
-    },
-    {
-      message:
-        "End date must be after start date, or omitted when experience is current",
-      path: ["endDate"],
+  .superRefine((data, ctx) => {
+    if (data.isCurrent && data.endDate !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["endDate"],
+        message: "End date must be omitted when experience is current.",
+      });
     }
-  );
 
-export type CreateExperienceInput = z.infer<
-  typeof createExperienceSchema
->;
+    if (!data.isCurrent && data.endDate === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["endDate"],
+        message: "End date is required when experience is not current.",
+      });
+    }
+
+    if (data.endDate !== undefined && data.endDate < data.startDate) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["endDate"],
+        message: "End date cannot be before start date.",
+      });
+    }
+  });
+
+export type CreateExperienceInput = z.infer<typeof createExperienceSchema>;

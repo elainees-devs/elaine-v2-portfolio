@@ -4,8 +4,6 @@ import mongoose, { Schema, type Model } from "mongoose";
 import type { IProject } from "@/shared/types/project";
 import { MediaSchema } from "./shared/Media.schema";
 
-
-
 const ProjectSchema = new Schema<IProject>(
   {
     title: {
@@ -88,8 +86,10 @@ const ProjectSchema = new Schema<IProject>(
   }
 );
 
+// Supports public listing queries filtered by publication status and sorted by displayOrder.
+ProjectSchema.index({ isPublished: 1, displayOrder: 1 });
+
 const Project: Model<IProject> =
-  mongoose.models.Project ||
-  mongoose.model<IProject>("Project", ProjectSchema);
+  mongoose.models.Project || mongoose.model<IProject>("Project", ProjectSchema);
 
 export default Project;

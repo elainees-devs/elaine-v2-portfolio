@@ -1,7 +1,7 @@
-import mongoose, { Schema, Model } from "mongoose";
+import mongoose, { Schema, type Model } from "mongoose";
 import type { IUser } from "@/shared/types/user";
 
-const userSchema = new Schema<IUser>(
+const UserSchema = new Schema<IUser>(
   {
     name: {
       type: String,
@@ -35,7 +35,6 @@ const userSchema = new Schema<IUser>(
       default: true,
     },
 
-    // Password reset
     passwordResetToken: {
       type: String,
       default: null,
@@ -55,7 +54,6 @@ const userSchema = new Schema<IUser>(
 );
 
 const User: Model<IUser> =
-  mongoose.models.User ||
-  mongoose.model<IUser>("User", userSchema);
+  mongoose.models.User || mongoose.model<IUser>("User", UserSchema);
 
 export default User;

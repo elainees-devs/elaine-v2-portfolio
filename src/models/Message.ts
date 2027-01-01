@@ -1,4 +1,4 @@
-import mongoose, { Schema, Model } from "mongoose";
+import mongoose, { Schema, type Model } from "mongoose";
 import type { IMessage } from "@/shared/types/message";
 
 const MessageSchema = new Schema<IMessage>(
@@ -41,8 +41,10 @@ const MessageSchema = new Schema<IMessage>(
   }
 );
 
+// Supports inbox filtering by status and newest-first listing.
+MessageSchema.index({ status: 1, createdAt: -1 });
+
 const Message: Model<IMessage> =
-  mongoose.models.Message ||
-  mongoose.model<IMessage>("Message", MessageSchema);
+  mongoose.models.Message || mongoose.model<IMessage>("Message", MessageSchema);
 
 export default Message;

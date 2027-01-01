@@ -4,7 +4,6 @@ import mongoose, { Schema, type Model } from "mongoose";
 import type { IProfile, ISocialLink } from "@/shared/types/profile";
 import { MediaSchema } from "./shared/Media.schema";
 
-
 const SocialLinkSchema = new Schema<ISocialLink>(
   {
     platform: {
@@ -100,7 +99,6 @@ const ProfileSchema = new Schema<IProfile>(
 );
 
 const Profile: Model<IProfile> =
-  mongoose.models.Profile ||
-  mongoose.model<IProfile>("Profile", ProfileSchema);
+  mongoose.models.Profile || mongoose.model<IProfile>("Profile", ProfileSchema);
 
 export default Profile;

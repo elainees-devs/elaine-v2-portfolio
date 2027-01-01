@@ -1,4 +1,4 @@
-import mongoose, { Schema, Model } from "mongoose";
+import mongoose, { Schema, type Model } from "mongoose";
 import type { IExperience } from "@/shared/types/experience";
 
 const ExperienceSchema = new Schema<IExperience>(
@@ -88,6 +88,23 @@ const ExperienceSchema = new Schema<IExperience>(
     versionKey: false,
   }
 );
+
+// Supports public listing queries filtered by publication status and sorted by displayOrder.
+ExperienceSchema.index({ isPublished: 1, displayOrder: 1 });
+
+ExperienceSchema.pre("validate", function () {
+  if (this.endDate && this.endDate < this.startDate) {
+    this.invalidate("endDate", "End date cannot be before start date.");
+  }
+
+  if (this.isCurrent && this.endDate) {
+    this.invalidate("endDate", "End date must be omitted when experience is current.");
+  }
+
+  if (!this.isCurrent && !this.endDate) {
+    this.invalidate("endDate", "End date is required when experience is not current.");
+  }
+});
 
 const Experience: Model<IExperience> =
   mongoose.models.Experience ||

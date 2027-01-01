@@ -27,9 +27,15 @@ export const createEducationSchema = z
       .max(2000, "Description cannot exceed 2000 characters")
       .optional(),
 
-    startDate: z.coerce.date(),
+    startDate: z.coerce.date({
+      error: "A valid start date is required",
+    }),
 
-    endDate: z.coerce.date().optional(),
+    endDate: z.coerce
+      .date({
+        error: "A valid end date is required",
+      })
+      .optional(),
 
     isCurrent: z.boolean(),
 
@@ -42,25 +48,30 @@ export const createEducationSchema = z
     isPublished: z.boolean().default(false),
   })
   .strict()
-  .refine(
-    (data) => {
-      if (data.isCurrent && data.endDate !== undefined) {
-        return false;
-      }
-
-      if (data.endDate !== undefined) {
-        return data.endDate >= data.startDate;
-      }
-
-      return true;
-    },
-    {
-      message:
-        "End date must be after start date, or omitted when education is current",
-      path: ["endDate"],
+  .superRefine((data, ctx) => {
+    if (data.isCurrent && data.endDate !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["endDate"],
+        message: "End date must be omitted when education is current.",
+      });
     }
-  );
 
-export type CreateEducationInput = z.infer<
-  typeof createEducationSchema
->;
+    if (!data.isCurrent && data.endDate === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["endDate"],
+        message: "End date is required when education is not current.",
+      });
+    }
+
+    if (data.endDate !== undefined && data.endDate < data.startDate) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["endDate"],
+        message: "End date cannot be before start date.",
+      });
+    }
+  });
+
+export type CreateEducationInput = z.infer<typeof createEducationSchema>;

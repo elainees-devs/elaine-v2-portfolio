@@ -5,27 +5,33 @@ import { createCertificationSchema } from "./create-certification.validator";
 export const updateCertificationSchema = createCertificationSchema
   .partial()
   .strict()
-  .refine(
-    (data) => {
-      if (data.doesNotExpire === true && data.expiryDate !== undefined) {
-        return false;
-      }
-
-      if (
-        data.issueDate !== undefined &&
-        data.expiryDate !== undefined
-      ) {
-        return data.expiryDate >= data.issueDate;
-      }
-
-      return true;
-    },
-    {
-      message: "Expiry date must be after issue date, or omitted when certification does not expire",
-      path: ["expiryDate"],
+  .superRefine((data, ctx) => {
+    if (data.doesNotExpire === true && data.expiryDate !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["expiryDate"],
+        message: "Expiry date must be omitted when certification does not expire.",
+      });
     }
-  );
 
-export type UpdateCertificationInput = z.infer<
-  typeof updateCertificationSchema
->;
+    if (data.doesNotExpire === false && data.expiryDate === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["expiryDate"],
+        message:
+          "Expiry date is required when marking certification as expiring. Provide expiryDate or keep doesNotExpire true.",
+      });
+    }
+
+    if (data.issueDate !== undefined && data.expiryDate !== undefined) {
+      if (data.expiryDate < data.issueDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["expiryDate"],
+          message: "Expiry date cannot be before issue date.",
+        });
+      }
+    }
+  });
+
+export type UpdateCertificationInput = z.infer<typeof updateCertificationSchema>;
