@@ -1,6 +1,8 @@
+import { Types } from "mongoose";
 import { IAudit } from "./shared/audit";
 
 export interface IEducation extends IAudit {
+  _id: Types.ObjectId;
   institution: string;
   qualification: string;
   fieldOfStudy: string;
