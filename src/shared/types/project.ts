@@ -1,7 +1,9 @@
+import { Types } from "mongoose";
 import type { IAudit } from "./shared/audit";
 import type { IMedia } from "./shared/media";
 
 export interface IProject extends IAudit {
+  _id:Types.ObjectId;
   title: string;
   slug: string;
   shortDescription: string;
