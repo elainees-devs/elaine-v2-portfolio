@@ -1,5 +1,5 @@
-export interface ErrorOuput{
-success: string;
+export interface IErrorOuput{
+success: boolean;
 message: string;
 errors?:Record<string, string[]>;
 }
