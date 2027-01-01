@@ -8,4 +8,6 @@ export type SkillOutput = Pick<
   | "description"
   | "icon"
   | "displayOrder"
->;
+>& {
+  id: string;
+};
