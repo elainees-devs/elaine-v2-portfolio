@@ -1,6 +1,6 @@
 import User from "@/models/User";
 import type { IUser } from "@/shared/types/user";
-import { IAuthRepository } from "./interfaces/auth.repository.interfaces";
+import { IAuthRepository } from "./interfaces/auth.repository.interface";
 
 
 export class AuthRepository implements IAuthRepository {
