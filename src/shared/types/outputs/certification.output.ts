@@ -11,4 +11,6 @@ export type CertificationOutput = Pick<
   | "expiryDate"
   | "doesNotExpire"
   | "displayOrder"
->;
+>& {
+  id: string;
+}
