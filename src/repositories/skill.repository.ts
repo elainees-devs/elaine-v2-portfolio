@@ -1,6 +1,6 @@
 import Skill from "@/models/Skill";
 import type { ISkill } from "@/shared/types/skill";
-import { ISkillRepository } from "./interfaces/skill.repository.interfaces";
+import { ISkillRepository } from "./interfaces/skill.repository.interface";
 
 
 export class SkillRepository implements ISkillRepository {
