@@ -14,4 +14,6 @@ export type ExperienceOutput = Pick<
   | "isCurrent"
   | "technologies"
   | "displayOrder"
->;
+>& {
+  id: string;
+};
