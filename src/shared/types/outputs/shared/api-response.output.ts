@@ -1,5 +1,5 @@
 export interface APIResponseOutput<T>{
-success: string;
+success: boolean;
 message: string;
 data?:T;
 }
