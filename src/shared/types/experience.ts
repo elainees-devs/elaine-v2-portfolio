@@ -1,6 +1,8 @@
+import { Types } from "mongoose";
 import { IAudit } from "./shared/audit";
 
 export interface IExperience extends IAudit {
+  _id: Types.ObjectId;
   title: string;
   organization: string;
   type: string;
