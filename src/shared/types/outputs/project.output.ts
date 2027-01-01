@@ -14,4 +14,6 @@ export type ProjectOutput = Pick<
   | "githubUrl"
   | "featured"
   | "displayOrder"
->;
+>& {
+  id: string;
+};
