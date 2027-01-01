@@ -1,6 +1,8 @@
+import { Types } from "mongoose";
 import { IAudit } from "./shared/audit";
 
 export interface ICertification extends IAudit {
+   _id: Types.ObjectId;
   name: string;
   issuingOrganization: string;
 
