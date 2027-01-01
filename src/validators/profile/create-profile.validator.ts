@@ -1,5 +1,6 @@
 
 import { z } from "zod";
+import { mediaSchema } from "../shared/media.validator";
 
 const socialLinkSchema = z.object({
   platform: z
@@ -63,23 +64,9 @@ export const createProfileSchema = z.object({
     .max(150, "Location cannot exceed 150 characters")
     .optional(),
 
-  profileImage: z
-    .object({
-      url: z.string().url("Invalid image URL"),
-      publicId: z.string().min(1),
-      alt: z.string().optional(),
-    })
-    .strict()
-    .optional(),
+  profileImage: mediaSchema.optional(),
 
-  resume: z
-    .object({
-      url: z.string().url("Invalid resume URL"),
-      publicId: z.string().min(1),
-      alt: z.string().optional(),
-    })
-    .strict()
-    .optional(),
+  resume: mediaSchema.optional(),
 
   socialLinks: z
     .array(socialLinkSchema)
