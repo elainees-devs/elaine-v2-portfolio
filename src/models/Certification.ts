@@ -1,5 +1,7 @@
 import mongoose, { Schema, type Model } from "mongoose";
 import type { ICertification } from "@/shared/types/certification";
+import { certificationDatePolicy } from "../shared/validation/date-policies";
+import { applyDateConsistencyValidation } from "./shared/dateValidators";
 
 const CertificationSchema = new Schema<ICertification>(
   {
@@ -73,24 +75,11 @@ const CertificationSchema = new Schema<ICertification>(
 // Supports public listing queries filtered by publication status and sorted by displayOrder.
 CertificationSchema.index({ isPublished: 1, displayOrder: 1 });
 
-CertificationSchema.pre("validate", function () {
-  if (this.expiryDate && this.issueDate && this.expiryDate < this.issueDate) {
-    this.invalidate("expiryDate", "Expiry date cannot be before issue date.");
-  }
-
-  if (this.doesNotExpire && this.expiryDate) {
-    this.invalidate(
-      "expiryDate",
-      "Expiry date must be omitted when certification does not expire."
-    );
-  }
-
-  if (!this.doesNotExpire && !this.expiryDate) {
-    this.invalidate(
-      "expiryDate",
-      "Expiry date is required when certification expires."
-    );
-  }
+applyDateConsistencyValidation(CertificationSchema, {
+  dateField: "expiryDate",
+  startDateField: "issueDate",
+  flagField: "doesNotExpire",
+  policy: certificationDatePolicy,
 });
 
 const Certification: Model<ICertification> =

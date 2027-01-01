@@ -1,7 +1,8 @@
-
 import { z } from "zod";
+import { educationDatePolicy } from "../../shared/validation/date-policies";
+import { addDatePolicyIssues } from "../shared/date-refinement";
 
-export const createEducationSchema = z
+export const educationBaseSchema = z
   .object({
     institution: z
       .string()
@@ -47,31 +48,22 @@ export const createEducationSchema = z
 
     isPublished: z.boolean().default(false),
   })
-  .strict()
-  .superRefine((data, ctx) => {
-    if (data.isCurrent && data.endDate !== undefined) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["endDate"],
-        message: "End date must be omitted when education is current.",
-      });
-    }
+  .strict();
 
-    if (!data.isCurrent && data.endDate === undefined) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["endDate"],
-        message: "End date is required when education is not current.",
-      });
-    }
-
-    if (data.endDate !== undefined && data.endDate < data.startDate) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["endDate"],
-        message: "End date cannot be before start date.",
-      });
-    }
-  });
+export const createEducationSchema = educationBaseSchema.superRefine(
+  (data, ctx) => {
+    addDatePolicyIssues(
+      ctx,
+      educationDatePolicy,
+      "endDate",
+      {
+        startDate: data.startDate,
+        date: data.endDate,
+        flag: data.isCurrent,
+      },
+      "full"
+    );
+  }
+);
 
 export type CreateEducationInput = z.infer<typeof createEducationSchema>;

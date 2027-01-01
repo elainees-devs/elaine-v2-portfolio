@@ -23,6 +23,7 @@ Elaine V2 Portfolio is a Next.js (App Router) application with a MongoDB-backed 
 - MongoDB Atlas connection via Mongoose (cached connection for Next.js).
 - Domain models: User, Profile, Project, Skill, Experience, Education, Certification, Message, SiteContent.
 - Zod validation schemas for create/update payloads (including date consistency rules for experience, education, and certifications).
+- Mongoose model-level date consistency validation on `Certification`, `Education`, and `Experience` (document saves and `runValidators` query updates).
 - Shared media schema for Cloudinary-backed assets.
 
 ### Planned
@@ -52,8 +53,8 @@ Elaine V2 Portfolio is a Next.js (App Router) application with a MongoDB-backed 
 ## System Architecture
 
 ### Current (Database Foundation)
-1. **Data models (`src/models/`)**: Mongoose schemas/models for portfolio entities, with timestamps, audit fields where applicable, and query-aligned indexes.
-2. **Validation (`src/validators/`)**: Zod schemas for create/update inputs; date consistency enforced for experience, education, and certification records.
+1. **Data models (`src/models/`)**: Mongoose schemas/models for portfolio entities, with timestamps, audit fields where applicable, and query-aligned indexes. Shared model-level date consistency validators live in `src/models/shared/dateValidators.ts`.
+2. **Validation (`src/validators/`)**: Zod schemas for create/update inputs; date consistency enforced for experience, education, and certification records. Zod input validators are stricter than the Mongoose models: they require an `expiryDate`/`endDate` when the flag is `false`, whereas the Mongoose layer only rejects a date when its flag is `true`.
 3. **Database connection (`src/lib/db.ts`)**: Cached Mongoose connection using `MONGO_URI` to support hot reloads in development.
 4. **Shared types (`src/shared/types/`)**: TypeScript interfaces shared by models and validators.
 
@@ -74,10 +75,13 @@ elaine-v2-portfolio/
 │   │   ├── cloudinary/      # Cloudinary config (placeholder)
 │   │   └── email/           # Email config (placeholder)
 │   ├── models/              # Mongoose models
-│   │   └── shared/          # Shared sub-schemas (e.g., Media)
+│   │   └── shared/          # Shared sub-schemas and validators (Media, dateValidators)
 │   ├── shared/
 │   │   └── types/           # Shared TypeScript types
 │   └── validators/          # Zod create/update validators
+├── tests/
+│   ├── helpers/             # Temporary mongod launcher and validation assertions
+│   └── models/              # Model-level date validation and persistence tests
 ├── .env.example
 ├── package.json
 └── README.md
@@ -144,6 +148,34 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Development Workflow
 
+### Model Date Consistency Validation
+
+`Certification`, `Education`, and `Experience` enforce Mongoose-level date consistency through `applyDateConsistencyValidation` in `src/models/shared/dateValidators.ts`:
+
+- **Ordering**: `expiryDate` (Certification) or `endDate` (Education/Experience), when provided, must be on or after `issueDate`/`startDate` (equal dates are allowed).
+- **Flag conflict**: When `doesNotExpire` (Certification) or `isCurrent` (Education/Experience) is `true`, the expiry/end date must be omitted. `null` and `undefined` are both treated as absent; `0` or any valid `Date` is treated as present.
+- **Optional dates when flag is `false`**: The Mongoose model layer allows omitting the expiry/end date (or setting it to `null`/`undefined`) when the flag is `false` or omitted. Request-level Zod validators in `src/validators/` remain stricter and are unchanged.
+
+Where validation runs:
+
+- **Always on document validation/saves**: `doc.validate()`, `doc.save()`, `Model.create()`, and `insertMany()` run validators regardless of `runValidators` options.
+- **Query updates require `runValidators: true`**: Pass `{ runValidators: true }` to `findOneAndUpdate`, `findByIdAndUpdate`, `updateOne`, `updateMany`, and upserts. Validation merges the update (`$set`, `$unset`, top-level fields, `$setOnInsert` on upsert) with the matched document(s), so updating only `issueDate`/`startDate` or the boolean flag is still checked against stored values. Replacement operations (`replaceOne`, `findOneAndReplace`) run full document validation.
+
+Known Mongoose limitations (by design of Mongoose itself, not bypassed silently here):
+
+- Updates with `runValidators` omitted or `false` skip query validators and can persist inconsistent combinations.
+- Aggregation pipeline updates (passing an array to `update`) are not supported by Mongoose query validators.
+- Direct MongoDB driver writes bypass Mongoose middleware entirely.
+
+### Tests and Type Checking
+
+```bash
+npm run typecheck   # tsc --noEmit
+npm test            # Node test runner + jiti, runs tests/**/*.test.ts
+```
+
+The model tests require a `mongod` binary on `PATH` (MongoDB Community Server) and do **not** read `MONGO_URI` or touch `.env.local`. Each model test file starts an isolated, temporary `mongod` instance on a free `127.0.0.1` port with its own temporary `--dbpath` and WiredTiger cache capped at 0.25 GB, then shuts it down and deletes its temporary files on completion. Test files run sequentially (`--test-concurrency=1`) to keep memory usage low. Tests use `await doc.validate()` (Mongoose 9's non-deprecated validation API) rather than `validateSync()`.
+
 The project uses a feature-branch Git workflow.
 
 | Branch | Responsibility |
@@ -170,7 +202,7 @@ Typical process:
 | 5 | Admin content management | Pending |
 | 6 | Cloudinary media integration | Pending |
 | 7 | Contact form and email integration | Pending |
-| 8 | Testing and security validation | Pending |
+| 8 | Testing and security validation | In progress (model validation tests added) |
 | 9 | Production deployment | Pending |
 
 ## Deployment

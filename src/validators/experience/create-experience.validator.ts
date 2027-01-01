@@ -1,7 +1,8 @@
-
 import { z } from "zod";
+import { experienceDatePolicy } from "../../shared/validation/date-policies";
+import { addDatePolicyIssues } from "../shared/date-refinement";
 
-export const createExperienceSchema = z
+export const experienceBaseSchema = z
   .object({
     title: z
       .string()
@@ -61,31 +62,22 @@ export const createExperienceSchema = z
 
     isPublished: z.boolean().default(false),
   })
-  .strict()
-  .superRefine((data, ctx) => {
-    if (data.isCurrent && data.endDate !== undefined) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["endDate"],
-        message: "End date must be omitted when experience is current.",
-      });
-    }
+  .strict();
 
-    if (!data.isCurrent && data.endDate === undefined) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["endDate"],
-        message: "End date is required when experience is not current.",
-      });
-    }
-
-    if (data.endDate !== undefined && data.endDate < data.startDate) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["endDate"],
-        message: "End date cannot be before start date.",
-      });
-    }
-  });
+export const createExperienceSchema = experienceBaseSchema.superRefine(
+  (data, ctx) => {
+    addDatePolicyIssues(
+      ctx,
+      experienceDatePolicy,
+      "endDate",
+      {
+        startDate: data.startDate,
+        date: data.endDate,
+        flag: data.isCurrent,
+      },
+      "full"
+    );
+  }
+);
 
 export type CreateExperienceInput = z.infer<typeof createExperienceSchema>;

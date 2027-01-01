@@ -1,5 +1,7 @@
 import mongoose, { Schema, type Model } from "mongoose";
 import type { IEducation } from "@/shared/types/education";
+import { educationDatePolicy } from "../shared/validation/date-policies";
+import { applyDateConsistencyValidation } from "./shared/dateValidators";
 
 const EducationSchema = new Schema<IEducation>(
   {
@@ -74,18 +76,11 @@ const EducationSchema = new Schema<IEducation>(
 // Supports public listing queries filtered by publication status and sorted by displayOrder.
 EducationSchema.index({ isPublished: 1, displayOrder: 1 });
 
-EducationSchema.pre("validate", function () {
-  if (this.endDate && this.startDate && this.endDate < this.startDate) {
-    this.invalidate("endDate", "End date cannot be before start date.");
-  }
-
-  if (this.isCurrent && this.endDate) {
-    this.invalidate("endDate", "End date must be omitted when education is current.");
-  }
-
-  if (!this.isCurrent && !this.endDate) {
-    this.invalidate("endDate", "End date is required when education is not current.");
-  }
+applyDateConsistencyValidation(EducationSchema, {
+  dateField: "endDate",
+  startDateField: "startDate",
+  flagField: "isCurrent",
+  policy: educationDatePolicy,
 });
 
 const Education: Model<IEducation> =

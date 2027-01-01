@@ -1,7 +1,8 @@
-
 import { z } from "zod";
+import { certificationDatePolicy } from "../../shared/validation/date-policies";
+import { addDatePolicyIssues } from "../shared/date-refinement";
 
-export const createCertificationSchema = z
+export const certificationBaseSchema = z
   .object({
     name: z
       .string()
@@ -43,31 +44,22 @@ export const createCertificationSchema = z
 
     isPublished: z.boolean().default(false),
   })
-  .strict()
-  .superRefine((data, ctx) => {
-    if (data.doesNotExpire && data.expiryDate !== undefined) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["expiryDate"],
-        message: "Expiry date must be omitted when certification does not expire.",
-      });
-    }
+  .strict();
 
-    if (!data.doesNotExpire && data.expiryDate === undefined) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["expiryDate"],
-        message: "Expiry date is required when certification expires.",
-      });
-    }
-
-    if (data.expiryDate !== undefined && data.expiryDate < data.issueDate) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["expiryDate"],
-        message: "Expiry date cannot be before issue date.",
-      });
-    }
-  });
+export const createCertificationSchema = certificationBaseSchema.superRefine(
+  (data, ctx) => {
+    addDatePolicyIssues(
+      ctx,
+      certificationDatePolicy,
+      "expiryDate",
+      {
+        startDate: data.issueDate,
+        date: data.expiryDate,
+        flag: data.doesNotExpire,
+      },
+      "full"
+    );
+  }
+);
 
 export type CreateCertificationInput = z.infer<typeof createCertificationSchema>;
