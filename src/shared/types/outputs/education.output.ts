@@ -11,4 +11,6 @@ export type EducationOutput = Pick<
   | "endDate"
   | "isCurrent"
   | "displayOrder"
->;
+>& {
+  id: string;
+};
