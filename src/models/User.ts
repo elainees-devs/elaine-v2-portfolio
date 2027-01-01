@@ -1,4 +1,3 @@
-
 import mongoose, { Schema, Model } from "mongoose";
 import type { IUser } from "@/shared/types/user";
 
@@ -16,7 +15,6 @@ const userSchema = new Schema<IUser>(
       unique: true,
       lowercase: true,
       trim: true,
-      index: true,
     },
 
     password: {
@@ -35,6 +33,19 @@ const userSchema = new Schema<IUser>(
     isActive: {
       type: Boolean,
       default: true,
+    },
+
+    // Password reset
+    passwordResetToken: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    passwordResetExpires: {
+      type: Date,
+      default: null,
+      select: false,
     },
   },
   {
