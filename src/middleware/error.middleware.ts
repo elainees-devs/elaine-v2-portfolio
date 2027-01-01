@@ -1,21 +1,28 @@
-
+import { AppError } from "@/shared/errors/app.error";
 import { IErrorOuput } from "@/shared/types/outputs";
 import type { ErrorRequestHandler } from "express";
 
 export const errorMiddleware: ErrorRequestHandler = (
   error,
-  req,
+  _req,
   res,
-  next
+  _next
 ) => {
-  const statusCode = error.statusCode || 500;
+  const isOperationalError = error instanceof AppError;
+
+  const statusCode =
+    isOperationalError &&
+    Number.isInteger(error.statusCode) &&
+    error.statusCode >= 400 &&
+    error.statusCode <= 599
+      ? error.statusCode
+      : 500;
 
   const response: IErrorOuput = {
     success: false,
-    message:
-      statusCode === 500
-        ? "Internal server error"
-        : error.message,
+    message: isOperationalError
+      ? error.message
+      : "Internal server error",
   };
 
   if (statusCode === 500) {
