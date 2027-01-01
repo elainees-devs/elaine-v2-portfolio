@@ -6,6 +6,7 @@ export * from "./project.output";
 export * from "./site-content.output";
 export * from "./skill.output";
 export * from "./user.output";
+export * from "./message.output"
 export * from "./shared/api-response.output";
 export * from "./shared/error.output";
 export * from "./shared/pagination.output";
