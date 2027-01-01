@@ -12,7 +12,7 @@ export interface OptionalDatePolicy {
 
 export type DatePolicy = FlagDependentDatePolicy | OptionalDatePolicy;
 
-export type DatePolicyMode = "full" | "partial";
+export type DatePolicyMode = "full" | "partial" | "model";
 
 export interface DatePolicyValues {
   startDate?: Date | null;
@@ -53,7 +53,8 @@ export function getDatePolicyIssues(
       issues.push(policy.flagConflictMessage);
     }
 
-    const requiresDate = mode === "partial" ? flag === false : !flag;
+    const requiresDate =
+      mode === "model" ? false : mode === "partial" ? flag === false : !flag;
     if (requiresDate && date == null) {
       issues.push(policy.requiredMessage);
     }

@@ -72,7 +72,7 @@ function isPolicyValid(
         date: toDateOrNullish(date),
         flag: toFlagOrNullish(flag),
       },
-      "full"
+      "model"
     ).length === 0
   );
 }
@@ -90,7 +90,7 @@ function firstIssueMessage(
       date: toDateOrNullish(date),
       flag: toFlagOrNullish(flag),
     },
-    "full"
+    "model"
   )[0];
 }
 
@@ -311,8 +311,8 @@ export function applyDateConsistencyValidation(
 ): void {
   schema.path(config.dateField).validate({
     validator: createDatePolicyValidator(config),
-    message: (props, doc) => {
-      const record = asRecord(doc);
+    message: function (this: unknown, props: { value: unknown }) {
+      const record = asRecord(this);
       const message = record
         ? firstIssueMessage(
             config,

@@ -13,7 +13,6 @@ const START_DATE = new Date("2020-09-01T00:00:00.000Z");
 const END_DATE = new Date("2024-06-01T00:00:00.000Z");
 const BEFORE_START_DATE = new Date("2019-06-01T00:00:00.000Z");
 
-const REQUIRED_END_MESSAGE = "End date is required when education is not current.";
 const BEFORE_START_MESSAGE = "End date cannot be before start date.";
 const CURRENT_MESSAGE = "End date must be omitted when education is current.";
 
@@ -106,36 +105,28 @@ describe("Education model date validation", () => {
       );
     });
 
-    test("isCurrent false with omitted endDate key is invalid", async () => {
+    test("isCurrent false with omitted endDate key is valid", async () => {
       const input = baseInput();
       delete input.endDate;
       const doc = new Education(input as Partial<IEducation>);
-      await assertInvalidDocument(doc, "endDate", REQUIRED_END_MESSAGE);
+      await assertValidDocument(doc);
       assert.equal(doc.endDate, undefined);
     });
 
-    test("isCurrent false with undefined endDate is invalid", async () => {
-      await assertInvalidDocument(
-        buildDoc({ isCurrent: false, endDate: undefined }),
-        "endDate",
-        REQUIRED_END_MESSAGE
-      );
+    test("isCurrent false with undefined endDate is valid", async () => {
+      await assertValidDocument(buildDoc({ isCurrent: false, endDate: undefined }));
     });
 
-    test("isCurrent false with null endDate is invalid (treated as absent)", async () => {
-      await assertInvalidDocument(
-        buildDoc({ isCurrent: false, endDate: null }),
-        "endDate",
-        REQUIRED_END_MESSAGE
-      );
+    test("isCurrent false with null endDate is valid (treated as absent)", async () => {
+      await assertValidDocument(buildDoc({ isCurrent: false, endDate: null }));
     });
 
-    test("isCurrent defaults to false and requires endDate when omitted", async () => {
+    test("isCurrent defaults to false and allows omitted endDate", async () => {
       const input = baseInput();
       delete input.isCurrent;
       delete input.endDate;
       const doc = new Education(input as Partial<IEducation>);
-      await assertInvalidDocument(doc, "endDate", REQUIRED_END_MESSAGE);
+      await assertValidDocument(doc);
       assert.equal(doc.isCurrent, false);
 
       const rest = baseInput();
@@ -195,14 +186,13 @@ describe("Education model date validation", () => {
       assert.equal(await Education.countDocuments({}), 0);
     });
 
-    test("Model.create() rejects isCurrent false without endDate", async () => {
-      await assert.rejects(
-        Education.create(
-          buildDoc({ isCurrent: false, endDate: undefined }).toObject()
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_END_MESSAGE)
+    test("Model.create() allows isCurrent false without endDate", async () => {
+      const created = await Education.create(
+        buildDoc({ isCurrent: false, endDate: undefined }).toObject()
       );
-      assert.equal(await Education.countDocuments({}), 0);
+      const reloaded = await Education.findById(created._id).lean();
+      assert.equal(reloaded!.isCurrent, false);
+      assert.equal(reloaded!.endDate, undefined);
     });
 
     test("document save() rejects updates that make endDate earlier than startDate", async () => {
@@ -238,17 +228,15 @@ describe("Education model date validation", () => {
       );
     });
 
-    test("document save() rejects setting isCurrent false when endDate is missing", async () => {
+    test("document save() allows setting isCurrent false when endDate is missing", async () => {
       const saved = await buildDoc({ isCurrent: true, endDate: undefined }).save();
 
       saved.isCurrent = false;
-      await assert.rejects(
-        saved.save(),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_END_MESSAGE)
-      );
+      await saved.save();
 
       const reloaded = await Education.findById(saved._id).lean();
-      assert.equal(reloaded!.isCurrent, true);
+      assert.equal(reloaded!.isCurrent, false);
+      assert.equal(reloaded!.endDate, undefined);
     });
 
     test("document save() allows removing endDate when marking education as current", async () => {
@@ -302,20 +290,18 @@ describe("Education model date validation", () => {
       assert.ok(reloaded!.endDate);
     });
 
-    test("findByIdAndUpdate with runValidators rejects isCurrent false when stored endDate is absent", async () => {
+    test("findByIdAndUpdate with runValidators allows isCurrent false when stored endDate is absent", async () => {
       const saved = await buildDoc({ isCurrent: true, endDate: undefined }).save();
 
-      await assert.rejects(
-        Education.findByIdAndUpdate(
-          saved._id,
-          { isCurrent: false },
-          { runValidators: true }
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_END_MESSAGE)
+      await Education.findByIdAndUpdate(
+        saved._id,
+        { isCurrent: false },
+        { runValidators: true }
       );
 
       const reloaded = await Education.findById(saved._id).lean();
-      assert.equal(reloaded!.isCurrent, true);
+      assert.equal(reloaded!.isCurrent, false);
+      assert.equal(reloaded!.endDate, undefined);
     });
 
     test("findByIdAndUpdate with runValidators validates startDate against stored endDate", async () => {
@@ -356,18 +342,19 @@ describe("Education model date validation", () => {
     test("explicit $set and $unset update with runValidators requires flag and date consistency", async () => {
       const saved = await buildDoc({ endDate: END_DATE }).save();
 
-      await assert.rejects(
-        Education.findByIdAndUpdate(
-          saved._id,
-          { $unset: { endDate: 1 } },
-          { runValidators: true }
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_END_MESSAGE)
+      await Education.findByIdAndUpdate(
+        saved._id,
+        { $unset: { endDate: 1 } },
+        { runValidators: true }
       );
+
+      const withoutEndDate = await Education.findById(saved._id).lean();
+      assert.equal(withoutEndDate!.isCurrent, false);
+      assert.equal(withoutEndDate!.endDate, undefined);
 
       await Education.findByIdAndUpdate(
         saved._id,
-        { $set: { isCurrent: true }, $unset: { endDate: 1 } },
+        { $set: { isCurrent: true } },
         { runValidators: true }
       );
 
@@ -394,14 +381,15 @@ describe("Education model date validation", () => {
         endDate: END_DATE,
       }).save();
 
-      await assert.rejects(
-        Education.findByIdAndUpdate(
-          completed._id,
-          { endDate: null },
-          { runValidators: true }
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_END_MESSAGE)
+      await Education.findByIdAndUpdate(
+        completed._id,
+        { endDate: null },
+        { runValidators: true }
       );
+
+      const reloadedCompleted = await Education.findById(completed._id).lean();
+      assert.equal(reloadedCompleted!.isCurrent, false);
+      assert.equal(reloadedCompleted!.endDate, null);
     });
 
     test("updateMany with runValidators checks all matched documents against merged dates", async () => {
@@ -437,7 +425,7 @@ describe("Education model date validation", () => {
       );
     });
 
-    test("updateMany with runValidators rejects when any matched document lacks required endDate", async () => {
+    test("updateMany with runValidators allows isCurrent false when matched documents omit endDate", async () => {
       await buildDoc({
         qualification: "Ongoing PhD",
         isCurrent: true,
@@ -449,27 +437,22 @@ describe("Education model date validation", () => {
         endDate: END_DATE,
       }).save();
 
-      await assert.rejects(
-        Education.updateMany({}, { isCurrent: false }, { runValidators: true }),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_END_MESSAGE)
-      );
+      await Education.updateMany({}, { isCurrent: false }, { runValidators: true });
 
-      assert.equal(await Education.countDocuments({ isCurrent: true }), 1);
+      assert.equal(await Education.countDocuments({ isCurrent: true }), 0);
     });
 
     test("insertMany validates date consistency rules before inserting", async () => {
       await assert.rejects(
         Education.insertMany([buildDoc({ endDate: BEFORE_START_DATE }).toObject()])
       );
-      await assert.rejects(
-        Education.insertMany([
-          buildDoc({ isCurrent: false, endDate: undefined }).toObject(),
-        ])
-      );
-      assert.equal(await Education.countDocuments({}), 0);
+      const inserted = await Education.insertMany([
+        buildDoc({ isCurrent: false, endDate: undefined }).toObject(),
+      ]);
+      assert.equal(inserted.length, 1);
     });
 
-    test("upsert with runValidators validates required and forbidden endDate", async () => {
+    test("upsert with runValidators validates forbidden endDate and allows omission", async () => {
       const input = baseInput();
 
       await assert.rejects(
@@ -481,38 +464,31 @@ describe("Education model date validation", () => {
         (error: unknown) => assertQueryValidationError(error, CURRENT_MESSAGE)
       );
 
-      await assert.rejects(
-        Education.updateOne(
-          { institution: String(input.institution) },
-          { $set: { ...input, isCurrent: false, endDate: undefined } },
-          { runValidators: true, upsert: true }
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_END_MESSAGE)
-      );
-
       const withoutFlag = { ...input };
       delete withoutFlag.isCurrent;
       delete withoutFlag.endDate;
-      await assert.rejects(
-        Education.updateOne(
-          { institution: String(input.institution) },
-          { $set: withoutFlag },
-          { runValidators: true, upsert: true }
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_END_MESSAGE)
-      );
-
-      assert.equal(await Education.countDocuments({}), 0);
-
       await Education.updateOne(
         { institution: String(input.institution) },
+        { $set: withoutFlag },
+        { runValidators: true, upsert: true }
+      );
+      assert.equal(await Education.countDocuments({}), 1);
+
+      const inputWithoutEndDate = { ...input };
+      delete inputWithoutEndDate.endDate;
+      await Education.updateOne(
+        { institution: "Current institution upsert" },
         {
-          $set: { ...input, isCurrent: true },
+          $set: {
+            ...inputWithoutEndDate,
+            institution: "Current institution upsert",
+            isCurrent: true,
+          },
           $unset: { endDate: 1 },
         },
         { runValidators: true, upsert: true }
       );
-      assert.equal(await Education.countDocuments({}), 1);
+      assert.equal(await Education.countDocuments({}), 2);
     });
 
     test("findOneAndReplace with runValidators validates full replacement without merging dates", async () => {
@@ -527,13 +503,10 @@ describe("Education model date validation", () => {
         (error: unknown) => assertQueryValidationError(error, CURRENT_MESSAGE)
       );
 
-      await assert.rejects(
-        Education.findOneAndReplace(
-          { _id: saved._id },
-          { ...baseInput(), isCurrent: false, endDate: undefined },
-          { runValidators: true }
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_END_MESSAGE)
+      await Education.findOneAndReplace(
+        { _id: saved._id },
+        { ...baseInput(), isCurrent: false, endDate: undefined },
+        { runValidators: true }
       );
 
       await Education.findOneAndReplace(

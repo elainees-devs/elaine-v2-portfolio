@@ -150,11 +150,16 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ### Model Date Consistency Validation
 
-`Certification`, `Education`, and `Experience` enforce Mongoose-level date consistency through `applyDateConsistencyValidation` in `src/models/shared/dateValidators.ts`:
+`Certification`, `Education`, and `Experience` enforce Mongoose-level date consistency through `applyDateConsistencyValidation` in `src/models/shared/dateValidators.ts` (which uses the shared `model` date-policy mode from `src/shared/validation/date-policies.ts`):
 
 - **Ordering**: `expiryDate` (Certification) or `endDate` (Education/Experience), when provided, must be on or after `issueDate`/`startDate` (equal dates are allowed).
 - **Flag conflict**: When `doesNotExpire` (Certification) or `isCurrent` (Education/Experience) is `true`, the expiry/end date must be omitted. `null` and `undefined` are both treated as absent; `0` or any valid `Date` is treated as present.
 - **Optional dates when flag is `false`**: The Mongoose model layer allows omitting the expiry/end date (or setting it to `null`/`undefined`) when the flag is `false` or omitted. Request-level Zod validators in `src/validators/` remain stricter and are unchanged.
+
+Contract split:
+
+- **Zod request validation (`full`/`partial`)**: validates incoming create/update payloads and may require date presence when flag fields are `false`.
+- **Mongoose model validation (`model`)**: validates persisted-document consistency only (date ordering + flag/date conflicts) without requiring optional expiry/end dates to exist.
 
 Where validation runs:
 

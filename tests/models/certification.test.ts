@@ -13,8 +13,6 @@ const ISSUE_DATE = new Date("2024-01-01T00:00:00.000Z");
 const EXPIRY_DATE = new Date("2026-01-01T00:00:00.000Z");
 const BEFORE_ISSUE_DATE = new Date("2023-01-01T00:00:00.000Z");
 
-const REQUIRED_EXPIRY_MESSAGE =
-  "Expiry date is required when certification expires.";
 const BEFORE_ISSUE_MESSAGE = "Expiry date cannot be before issue date.";
 const NON_EXPIRING_MESSAGE =
   "Expiry date must be omitted when certification does not expire.";
@@ -111,36 +109,30 @@ describe("Certification model date validation", () => {
       );
     });
 
-    test("doesNotExpire false with omitted expiryDate key is invalid", async () => {
+    test("doesNotExpire false with omitted expiryDate key is valid", async () => {
       const input = baseInput();
       delete input.expiryDate;
       const doc = new Certification(input as Partial<ICertification>);
-      await assertInvalidDocument(doc, "expiryDate", REQUIRED_EXPIRY_MESSAGE);
+      await assertValidDocument(doc);
       assert.equal(doc.expiryDate, undefined);
     });
 
-    test("doesNotExpire false with undefined expiryDate is invalid", async () => {
-      await assertInvalidDocument(
-        buildDoc({ doesNotExpire: false, expiryDate: undefined }),
-        "expiryDate",
-        REQUIRED_EXPIRY_MESSAGE
+    test("doesNotExpire false with undefined expiryDate is valid", async () => {
+      await assertValidDocument(
+        buildDoc({ doesNotExpire: false, expiryDate: undefined })
       );
     });
 
-    test("doesNotExpire false with null expiryDate is invalid (treated as absent)", async () => {
-      await assertInvalidDocument(
-        buildDoc({ doesNotExpire: false, expiryDate: null }),
-        "expiryDate",
-        REQUIRED_EXPIRY_MESSAGE
-      );
+    test("doesNotExpire false with null expiryDate is valid (treated as absent)", async () => {
+      await assertValidDocument(buildDoc({ doesNotExpire: false, expiryDate: null }));
     });
 
-    test("doesNotExpire defaults to false and requires expiryDate when omitted", async () => {
+    test("doesNotExpire defaults to false and allows omitted expiryDate", async () => {
       const input = baseInput();
       delete input.doesNotExpire;
       delete input.expiryDate;
       const doc = new Certification(input as Partial<ICertification>);
-      await assertInvalidDocument(doc, "expiryDate", REQUIRED_EXPIRY_MESSAGE);
+      await assertValidDocument(doc);
       assert.equal(doc.doesNotExpire, false);
 
       const withExpiry = new Certification(
@@ -206,14 +198,13 @@ describe("Certification model date validation", () => {
       assert.equal(await Certification.countDocuments({}), 0);
     });
 
-    test("Model.create() rejects doesNotExpire false without expiryDate", async () => {
-      await assert.rejects(
-        Certification.create(
-          buildDoc({ doesNotExpire: false, expiryDate: undefined }).toObject()
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_EXPIRY_MESSAGE)
+    test("Model.create() allows doesNotExpire false without expiryDate", async () => {
+      const created = await Certification.create(
+        buildDoc({ doesNotExpire: false, expiryDate: undefined }).toObject()
       );
-      assert.equal(await Certification.countDocuments({}), 0);
+      const reloaded = await Certification.findById(created._id).lean();
+      assert.equal(reloaded!.doesNotExpire, false);
+      assert.equal(reloaded!.expiryDate, undefined);
     });
 
     test("document save() rejects updates that make expiryDate earlier than issueDate", async () => {
@@ -252,20 +243,18 @@ describe("Certification model date validation", () => {
       );
     });
 
-    test("document save() rejects setting doesNotExpire false when expiryDate is missing", async () => {
+    test("document save() allows setting doesNotExpire false when expiryDate is missing", async () => {
       const saved = await buildDoc({
         doesNotExpire: true,
         expiryDate: undefined,
       }).save();
 
       saved.doesNotExpire = false;
-      await assert.rejects(
-        saved.save(),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_EXPIRY_MESSAGE)
-      );
+      await saved.save();
 
       const reloaded = await Certification.findById(saved._id).lean();
-      assert.equal(reloaded!.doesNotExpire, true);
+      assert.equal(reloaded!.doesNotExpire, false);
+      assert.equal(reloaded!.expiryDate, undefined);
     });
 
     test("document save() allows removing expiryDate when marking certification as non-expiring", async () => {
@@ -322,23 +311,21 @@ describe("Certification model date validation", () => {
       assert.ok(reloaded!.expiryDate);
     });
 
-    test("findByIdAndUpdate with runValidators rejects doesNotExpire false when stored expiryDate is absent", async () => {
+    test("findByIdAndUpdate with runValidators allows doesNotExpire false when stored expiryDate is absent", async () => {
       const saved = await buildDoc({
         doesNotExpire: true,
         expiryDate: undefined,
       }).save();
 
-      await assert.rejects(
-        Certification.findByIdAndUpdate(
-          saved._id,
-          { doesNotExpire: false },
-          { runValidators: true }
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_EXPIRY_MESSAGE)
+      await Certification.findByIdAndUpdate(
+        saved._id,
+        { doesNotExpire: false },
+        { runValidators: true }
       );
 
       const reloaded = await Certification.findById(saved._id).lean();
-      assert.equal(reloaded!.doesNotExpire, true);
+      assert.equal(reloaded!.doesNotExpire, false);
+      assert.equal(reloaded!.expiryDate, undefined);
     });
 
     test("findByIdAndUpdate with runValidators validates issueDate against stored expiryDate", async () => {
@@ -379,18 +366,19 @@ describe("Certification model date validation", () => {
     test("explicit $set and $unset update with runValidators requires flag and date consistency", async () => {
       const saved = await buildDoc({ expiryDate: EXPIRY_DATE }).save();
 
-      await assert.rejects(
-        Certification.findByIdAndUpdate(
-          saved._id,
-          { $unset: { expiryDate: 1 } },
-          { runValidators: true }
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_EXPIRY_MESSAGE)
+      await Certification.findByIdAndUpdate(
+        saved._id,
+        { $unset: { expiryDate: 1 } },
+        { runValidators: true }
       );
+
+      const withoutExpiry = await Certification.findById(saved._id).lean();
+      assert.equal(withoutExpiry!.doesNotExpire, false);
+      assert.equal(withoutExpiry!.expiryDate, undefined);
 
       await Certification.findByIdAndUpdate(
         saved._id,
-        { $set: { doesNotExpire: true }, $unset: { expiryDate: 1 } },
+        { $set: { doesNotExpire: true } },
         { runValidators: true }
       );
 
@@ -417,14 +405,15 @@ describe("Certification model date validation", () => {
         expiryDate: EXPIRY_DATE,
       }).save();
 
-      await assert.rejects(
-        Certification.findByIdAndUpdate(
-          expiring._id,
-          { expiryDate: null },
-          { runValidators: true }
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_EXPIRY_MESSAGE)
+      await Certification.findByIdAndUpdate(
+        expiring._id,
+        { expiryDate: null },
+        { runValidators: true }
       );
+
+      const reloadedExpiring = await Certification.findById(expiring._id).lean();
+      assert.equal(reloadedExpiring!.doesNotExpire, false);
+      assert.equal(reloadedExpiring!.expiryDate, null);
     });
 
     test("updateMany with runValidators checks all matched documents against merged dates", async () => {
@@ -460,7 +449,7 @@ describe("Certification model date validation", () => {
       );
     });
 
-    test("updateMany with runValidators rejects when any matched document lacks required expiryDate", async () => {
+    test("updateMany with runValidators allows doesNotExpire false when matched documents omit expiryDate", async () => {
       await buildDoc({
         name: "Non-expiring cert",
         doesNotExpire: true,
@@ -472,16 +461,13 @@ describe("Certification model date validation", () => {
         expiryDate: EXPIRY_DATE,
       }).save();
 
-      await assert.rejects(
-        Certification.updateMany(
-          {},
-          { doesNotExpire: false },
-          { runValidators: true }
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_EXPIRY_MESSAGE)
+      await Certification.updateMany(
+        {},
+        { doesNotExpire: false },
+        { runValidators: true }
       );
 
-      assert.equal(await Certification.countDocuments({ doesNotExpire: true }), 1);
+      assert.equal(await Certification.countDocuments({ doesNotExpire: true }), 0);
     });
 
     test("insertMany validates date consistency rules before inserting", async () => {
@@ -490,15 +476,13 @@ describe("Certification model date validation", () => {
           buildDoc({ expiryDate: BEFORE_ISSUE_DATE }).toObject(),
         ])
       );
-      await assert.rejects(
-        Certification.insertMany([
-          buildDoc({ doesNotExpire: false, expiryDate: undefined }).toObject(),
-        ])
-      );
-      assert.equal(await Certification.countDocuments({}), 0);
+      const inserted = await Certification.insertMany([
+        buildDoc({ doesNotExpire: false, expiryDate: undefined }).toObject(),
+      ]);
+      assert.equal(inserted.length, 1);
     });
 
-    test("upsert with runValidators validates required and forbidden expiryDate", async () => {
+    test("upsert with runValidators validates forbidden expiryDate and allows omission", async () => {
       const input = baseInput();
 
       await assert.rejects(
@@ -510,38 +494,31 @@ describe("Certification model date validation", () => {
         (error: unknown) => assertQueryValidationError(error, NON_EXPIRING_MESSAGE)
       );
 
-      await assert.rejects(
-        Certification.updateOne(
-          { name: String(input.name) },
-          { $set: { ...input, doesNotExpire: false, expiryDate: undefined } },
-          { runValidators: true, upsert: true }
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_EXPIRY_MESSAGE)
-      );
-
       const withoutFlag = { ...input };
       delete withoutFlag.doesNotExpire;
       delete withoutFlag.expiryDate;
-      await assert.rejects(
-        Certification.updateOne(
-          { name: String(input.name) },
-          { $set: withoutFlag },
-          { runValidators: true, upsert: true }
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_EXPIRY_MESSAGE)
-      );
-
-      assert.equal(await Certification.countDocuments({}), 0);
-
       await Certification.updateOne(
         { name: String(input.name) },
+        { $set: withoutFlag },
+        { runValidators: true, upsert: true }
+      );
+      assert.equal(await Certification.countDocuments({}), 1);
+
+      const inputWithoutExpiryDate = { ...input };
+      delete inputWithoutExpiryDate.expiryDate;
+      await Certification.updateOne(
+        { name: "Non-expiring upsert cert" },
         {
-          $set: { ...input, doesNotExpire: true },
+          $set: {
+            ...inputWithoutExpiryDate,
+            name: "Non-expiring upsert cert",
+            doesNotExpire: true,
+          },
           $unset: { expiryDate: 1 },
         },
         { runValidators: true, upsert: true }
       );
-      assert.equal(await Certification.countDocuments({}), 1);
+      assert.equal(await Certification.countDocuments({}), 2);
     });
 
     test("findOneAndReplace with runValidators validates full replacement without merging dates", async () => {
@@ -556,13 +533,10 @@ describe("Certification model date validation", () => {
         (error: unknown) => assertQueryValidationError(error, NON_EXPIRING_MESSAGE)
       );
 
-      await assert.rejects(
-        Certification.findOneAndReplace(
-          { _id: saved._id },
-          { ...baseInput(), doesNotExpire: false, expiryDate: undefined },
-          { runValidators: true }
-        ),
-        (error: unknown) => assertQueryValidationError(error, REQUIRED_EXPIRY_MESSAGE)
+      await Certification.findOneAndReplace(
+        { _id: saved._id },
+        { ...baseInput(), doesNotExpire: false, expiryDate: undefined },
+        { runValidators: true }
       );
 
       await Certification.findOneAndReplace(
